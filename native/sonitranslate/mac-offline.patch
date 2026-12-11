@@ -1,0 +1,89 @@
+diff --git a/requirements_base.txt b/requirements_base.txt
+index 0e353e9..b20c7c1 100644
+--- a/requirements_base.txt
++++ b/requirements_base.txt
+@@ -2,7 +2,7 @@ ctranslate2<=4.4.0
+ yt-dlp
+ gradio==4.19.2
+ pydub==0.25.1
+-edge_tts==7.2.7
++edge_tts==7.4.2
+ git+https://github.com/R3gm/deep-translator.git
+ git+https://github.com/R3gm/pyannote-audio.git@3.1.1
+ git+https://github.com/R3gm/whisperX.git@cuda_12_x
+diff --git a/soni_translate/text_to_speech.py b/soni_translate/text_to_speech.py
+index e653070..717963e 100644
+--- a/soni_translate/text_to_speech.py
++++ b/soni_translate/text_to_speech.py
+@@ -1,3 +1,4 @@
++import time
+ from gtts import gTTS
+ import edge_tts, asyncio, json, glob # noqa
+ from tqdm import tqdm
+@@ -154,6 +155,23 @@ def edge_tts_voices_list():
+     return formatted_voices
+ 
+ 
++def edge_tts_save(text, voice, filename, attempts=4):
++    # The service drops some requests at random; without a retry that
++    # phrase would be read by a different (auxiliary) voice
++    for attempt in range(1, attempts + 1):
++        try:
++            asyncio.run(edge_tts.Communicate(text, voice).save(filename))
++            return
++        except Exception as error:
++            if attempt == attempts:
++                raise
++            logger.warning(
++                f"Edge TTS attempt {attempt}/{attempts} failed: "
++                f"{type(error).__name__}, retrying"
++            )
++            time.sleep(3 * attempt)
++
++
+ def segments_egde_tts(filtered_edge_segments, TRANSLATE_AUDIO_TO, is_gui):
+     for segment in tqdm(filtered_edge_segments["segments"]):
+         speaker = segment["speaker"] # noqa
+@@ -168,10 +186,8 @@ def segments_egde_tts(filtered_edge_segments, TRANSLATE_AUDIO_TO, is_gui):
+         logger.info(f"{text} >> {filename}")
+         try:
+             if is_gui:
+-                asyncio.run(
+-                    edge_tts.Communicate(
+-                        text, "-".join(tts_name.split("-")[:-1])
+-                    ).save(temp_file)
++                edge_tts_save(
++                    text, "-".join(tts_name.split("-")[:-1]), temp_file
+                 )
+             else:
+                 # nest_asyncio.apply() if not is_gui else None
+diff --git a/soni_translate/translate_segments.py b/soni_translate/translate_segments.py
+index 0ee87db..1bcb611 100644
+--- a/soni_translate/translate_segments.py
++++ b/soni_translate/translate_segments.py
+@@ -9,6 +9,7 @@ import json
+ import time
+ 
+ TRANSLATION_PROCESS_OPTIONS = [
++    "offline_opus_mt",
+     "google_translator_batch",
+     "google_translator",
+     "gpt-3.5-turbo-0125_batch",
+@@ -19,6 +20,7 @@ TRANSLATION_PROCESS_OPTIONS = [
+ ]
+ DOCS_TRANSLATION_PROCESS_OPTIONS = [
+     "google_translator",
++    "offline_opus_mt",
+     "gpt-3.5-turbo-0125",
+     "gpt-4-turbo-preview",
+     "disable_translation",
+@@ -428,6 +430,9 @@ def translate_text(
+ ):
+     """Translates text segments using a specified process."""
+     match translation_process:
++        case "offline_opus_mt":
++            from .offline_translate import translate_offline
++            return translate_offline(segments, target, source)
+         case "google_translator_batch":
+             return translate_batch(
+                 segments,

@@ -1,0 +1,166 @@
+'use strict';
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+const cfg = {};
+const BUTTONS = {
+  iina: 'Открыть в плеере', dl: 'Скачать (прямая ссылка)', dla: 'Instagram: скачать со звуком', dlv: 'Instagram: скачать без звука',
+  ytdlp: 'Скачать через yt-dlp', dub: 'Дубляж', copy: 'Копировать ссылку', q: 'Качество видео (1080p)',
+};
+const MODS = MG_MAC ? { Ctrl: 'Ctrl', Alt: '⌥ Option', Shift: '⇧ Shift' } : { Ctrl: 'Ctrl', Alt: 'Alt', Shift: 'Shift' };
+const MAC_ONLY = ['ytdlp', 'dub'];
+const ACTIONS = { keysFaster: 'Быстрее', keysSlower: 'Медленнее', keysReset: 'Обычная скорость' };
+
+let savedTimer;
+async function save(name) {
+  await chrome.storage.local.set({ [name]: cfg[name] });
+  $('#saved').textContent = 'Сохранено';
+  clearTimeout(savedTimer);
+  savedTimer = setTimeout(() => { $('#saved').textContent = ''; }, 1500);
+}
+
+// ---- обычные поля: data-s="раздел.ключ"
+function render() {
+  for (const el of $$('[data-s]')) {
+    const [sec, key] = el.dataset.s.split('.');
+    if (el.type === 'checkbox') el.checked = cfg[sec][key]; else el.value = cfg[sec][key];
+    const out = el.parentElement.querySelector('output');
+    if (out) out.textContent = cfg[sec][key] + (out.dataset.unit || '');
+  }
+  for (const el of $$('[data-if]')) {
+    const [sec, key] = el.dataset.if.split('.');
+    el.classList.toggle('off', !cfg[sec][key]);
+    el.inert = !cfg[sec][key];
+  }
+  $('#buttons').classList.toggle('off', !$('#overlay').checked);
+  $('#buttons').inert = !$('#overlay').checked;
+  for (const i of $$('#buttons input')) i.checked = cfg.buttons[i.dataset.b];
+  for (const i of $$('#mods input')) i.checked = cfg.youtube.wheelMods.includes(i.value);
+  renderKeys();
+}
+
+document.addEventListener('input', (e) => {
+  const el = e.target;
+  if (!el.dataset.s) return;
+  const [sec, key] = el.dataset.s.split('.');
+  cfg[sec][key] = el.type === 'checkbox' ? el.checked : (el.type === 'range' || 'num' in el.dataset) ? Number(el.value) : el.value;
+  render();
+});
+document.addEventListener('change', (e) => { if (e.target.dataset.s) save(e.target.dataset.s.split('.')[0]); });
+
+function checkRow(text, attrs, onchange) {
+  const label = document.createElement('label');
+  const input = Object.assign(document.createElement('input'), { type: 'checkbox', onchange });
+  Object.assign(input.dataset, attrs);
+  const span = document.createElement('span');
+  span.textContent = text;
+  label.append(span, input);
+  return { label, input };
+}
+for (const [id, text] of Object.entries(BUTTONS)) {
+  if (!MG_MAC && MAC_ONLY.includes(id)) continue;
+  const { label } = checkRow(text, { b: id }, (e) => { cfg.buttons[id] = e.target.checked; save('buttons'); });
+  label.className = 'row';
+  $('#buttons').append(label);
+}
+for (const [id, text] of Object.entries(MODS)) {
+  const { label, input } = checkRow(text, {}, () => {
+    cfg.youtube.wheelMods = $$('#mods input').filter((i) => i.checked).map((i) => i.value);
+    save('youtube');
+  });
+  input.value = id;
+  $('#mods').append(label);
+}
+$('#overlay').onchange = (e) => { chrome.storage.local.set({ overlay: e.target.checked }); render(); };
+
+// ---- сочетания клавиш
+let rec = null; // действие, для которого записываем
+let recTimer;
+
+const hint = (text, warn) => { $('#keyHint').textContent = text; $('#keyHint').className = warn ? 'warn' : ''; };
+
+function keyLabel(combo) {
+  const names = { ...(MG_MAC ? { Ctrl: '⌃', Alt: '⌥', Shift: '⇧', Meta: '⌘' } : { Meta: 'Win' }), ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→',
+    Equal: '=', Minus: '−', BracketLeft: '[', BracketRight: ']', Comma: ',', Period: '.', Slash: '/', Backslash: '\\',
+    Semicolon: ';', Quote: "'", Backquote: '`', Space: 'Пробел', NumpadAdd: 'Num +', NumpadSubtract: 'Num −' };
+  return combo.split('+').map((p) => names[p] || p.replace(/^(Key|Digit)/, '')).join(MG_MAC ? ' ' : ' + ');
+}
+
+// Чем ещё занято сочетание: null — свободно
+function conflict(combo, action) {
+  for (const a of Object.keys(ACTIONS)) {
+    if (a !== action && cfg.youtube[a].includes(combo)) return { block: true, text: `${keyLabel(combo)} уже назначено: «${ACTIONS[a]}»` };
+  }
+  if (MG_MAC && /^Ctrl\+Arrow/.test(combo)) return { text: `${keyLabel(combo)} в macOS обычно открывает Mission Control или переключает столы, до YouTube может не дойти` };
+  if ((MG_MAC ? /^Meta\+Key[WTQNRHML]$/ : /^(Meta\+|Ctrl\+Key[WTNRHLJPFDS]$)/).test(combo)) return { text: `${keyLabel(combo)} использует браузер или система, может не сработать` };
+  if (/^(Key[KJLMFTCIO]|Digit\d|Space|Arrow\w+|Home|End|Comma|Period|Slash|Equal|Minus|Shift\+(KeyN|KeyP|Comma|Period|Slash))$/.test(combo)) {
+    return { text: `${keyLabel(combo)} занято в самом YouTube. Пока сочетание назначено здесь, функция YouTube работать не будет` };
+  }
+  return null;
+}
+
+function renderKeys() {
+  for (const box of $$('[data-keys]')) {
+    const action = box.dataset.keys;
+    box.replaceChildren(...cfg.youtube[action].map((combo) => {
+      const b = document.createElement('button');
+      b.className = 'key';
+      b.textContent = keyLabel(combo);
+      b.ariaLabel = b.title = `Убрать ${keyLabel(combo)}`;
+      b.onclick = () => { cfg.youtube[action] = cfg.youtube[action].filter((c) => c !== combo); save('youtube'); hint(''); renderKeys(); };
+      return b;
+    }));
+    const add = document.createElement('button');
+    add.textContent = rec === action ? 'Нажмите клавиши…' : '+ добавить';
+    if (rec === action) add.className = 'rec';
+    add.onclick = () => (rec === action ? stopRec() : startRec(action));
+    box.append(add);
+  }
+}
+
+function startRec(action) {
+  rec = action;
+  hint('Нажмите нужное сочетание. Esc — отмена.');
+  clearTimeout(recTimer);
+  recTimer = setTimeout(() => {
+    if (rec) hint('Ничего не пришло. Если вы нажимали клавиши, это сочетание перехватывает система или браузер — попробуйте другое.', true);
+  }, 5000);
+  renderKeys();
+}
+function stopRec() { rec = null; clearTimeout(recTimer); hint(''); renderKeys(); }
+
+addEventListener('keydown', (e) => {
+  if (!rec) return;
+  e.preventDefault();
+  e.stopPropagation();
+  if (e.code === 'Escape') { stopRec(); return; }
+  const combo = mgCombo(e);
+  if (!combo) return; // пока нажаты только Ctrl/⌥/⇧/⌘
+  const action = rec;
+  const c = conflict(combo, action);
+  stopRec();
+  if (c?.block) { hint(c.text, true); return; }
+  if (!cfg.youtube[action].includes(combo)) cfg.youtube[action] = [...cfg.youtube[action], combo];
+  save('youtube');
+  renderKeys();
+  hint(c ? c.text : `${keyLabel(combo)} назначено: «${ACTIONS[action]}»`, !!c);
+}, true);
+addEventListener('blur', () => { if (rec) { stopRec(); hint('Окно потеряло фокус: сочетание, скорее всего, перехватила система. Попробуйте другое.', true); } });
+
+for (const el of $$('[data-mac]')) el.hidden = !MG_MAC;
+
+// ---- загрузка, сброс, синхронизация с панелью на YouTube
+async function load() {
+  const r = await chrome.storage.local.get(['overlay', ...Object.keys(MG_DEFAULTS)]);
+  for (const name of Object.keys(MG_DEFAULTS)) cfg[name] = structuredClone(mgMerge(name, r[name]));
+  $('#overlay').checked = r.overlay !== false;
+  render();
+}
+$('#reset').onclick = async () => {
+  if (!confirm('Вернуть все настройки расширения по умолчанию?')) return;
+  await chrome.storage.local.remove(['overlay', ...Object.keys(MG_DEFAULTS)]);
+  hint('');
+  load();
+};
+chrome.storage.onChanged.addListener(() => { if (!rec && !document.hasFocus()) load(); });
+$('#ver').textContent = `Версия ${chrome.runtime.getManifest().version}`;
+load();

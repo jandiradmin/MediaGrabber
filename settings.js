@@ -1,0 +1,24 @@
+// Настройки по умолчанию, общие для всех частей расширения.
+// var, а не const: на YouTube файл попадает в один мир дважды (youtube.js и overlay.js).
+var MG_DEFAULTS = {
+  youtube: {
+    grid: true, cols: 10, minw: 220, noShorts: true, noGames: true,
+    quality: 'highres', keepVolume: true, keepSpeed: true,
+    volume: true, volStep: 10,
+    speed: true, speedStep: 0.1, wheelMods: ['Ctrl', 'Alt'],
+    keysFaster: ['Ctrl+ArrowUp', 'Alt+ArrowUp'], keysSlower: ['Ctrl+ArrowDown', 'Alt+ArrowDown'], keysReset: [],
+  },
+  buttons: { iina: true, dl: true, dla: true, dlv: true, ytdlp: true, dub: true, copy: true, q: true },
+  player: { app: 'auto' }, // auto | iina | potplayer
+  dub: { voice: 'ru-RU-SvetlanaNeural-Female', whisper: 'medium', original: 25 },
+};
+var MG_MAC = /Mac/i.test(navigator.platform);
+// Программа для кнопки ▶: на Mac — IINA, на Windows — PotPlayer. null — в этой системе открывать нечем.
+var mgPlayer = (app) => {
+  const id = app && app !== 'auto' ? app : MG_MAC ? 'iina' : /Win/i.test(navigator.platform) ? 'potplayer' : '';
+  if (id === 'iina') return { name: 'IINA', href: (url) => `iina://weblink?url=${encodeURIComponent(url)}` };
+  // Без «//» после схемы: иначе Chromium разбирает https как имя узла и теряет двоеточие
+  if (id === 'potplayer') return { name: 'PotPlayer', href: (url) => `potplayer:${url}` };
+  return null;
+};
+var mgMerge = (name, saved) => ({ ...MG_DEFAULTS[name], ...saved });

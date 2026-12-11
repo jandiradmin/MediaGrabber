@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Media Grabber — настройки</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main>
+    <header><h1>Media Grabber</h1><span id="saved" role="status"></span></header>
+
+    <section>
+      <h2>Кнопки на видео</h2>
+      <label class="row"><span>Показывать панель при наведении на видео</span><input type="checkbox" id="overlay"></label>
+      <div id="buttons" class="sub"></div>
+      <label class="row"><span>Плеер для кнопки ▶<small>Должен быть установлен на компьютере</small></span><select data-s="player.app"><option value="auto">По системе: IINA на Mac, PotPlayer на Windows</option><option value="iina">IINA</option><option value="potplayer">PotPlayer</option></select></label>
+    </section>
+
+    <section>
+      <h2>YouTube: главная страница</h2>
+      <label class="row"><span>Своя сетка</span><input type="checkbox" data-s="youtube.grid"></label>
+      <div class="sub" data-if="youtube.grid">
+        <label class="row"><span>Колонок не больше</span><span class="range"><input type="range" data-s="youtube.cols" min="3" max="10"><output></output></span></label>
+        <label class="row"><span>Превью не уже<small>Если не помещается, колонок станет меньше</small></span><span class="range"><input type="range" data-s="youtube.minw" min="140" max="400" step="10"><output data-unit=" px"></output></span></label>
+      </div>
+      <label class="row"><span>Скрыть Shorts</span><input type="checkbox" data-s="youtube.noShorts"></label>
+      <label class="row"><span>Скрыть игры (Playables)</span><input type="checkbox" data-s="youtube.noGames"></label>
+    </section>
+
+    <section>
+      <h2>YouTube: качество, громкость и скорость</h2>
+      <label class="row"><span>Качество видео<small>Если такого нет, включится ближайшее ниже. Вручную можно поменять в плеере</small></span>
+        <select data-s="youtube.quality"><option value="">Как решит YouTube</option><option value="highres">Лучшее доступное</option><option value="hd2160">До 4K</option><option value="hd1440">До 1440p</option><option value="hd1080">До 1080p</option><option value="hd720">До 720p</option><option value="large">До 480p</option><option value="medium">До 360p</option></select></label>
+      <label class="row"><span>Запоминать громкость</span><input type="checkbox" data-s="youtube.keepVolume"></label>
+      <label class="row"><span>Запоминать скорость<small>На прямых трансляциях не применяется</small></span><input type="checkbox" data-s="youtube.keepSpeed"></label>
+      <label class="row"><span>Громкость колесом мыши над видео</span><input type="checkbox" data-s="youtube.volume"></label>
+      <div class="sub" data-if="youtube.volume">
+        <label class="row"><span>Шаг громкости</span><select data-s="youtube.volStep" data-num><option value="1">1%</option><option value="2">2%</option><option value="5">5%</option><option value="10">10%</option><option value="20">20%</option></select></label>
+      </div>
+      <label class="row"><span>Управление скоростью</span><input type="checkbox" data-s="youtube.speed"></label>
+      <div class="sub" data-if="youtube.speed">
+        <label class="row"><span>Шаг скорости</span><select data-s="youtube.speedStep" data-num><option value="0.05">0,05×</option><option value="0.1">0,1×</option><option value="0.25">0,25×</option><option value="0.5">0,5×</option></select></label>
+        <div class="row"><span>Колесо меняет скорость, если держать</span><span class="mods" id="mods"></span></div>
+        <div class="row"><span>Быстрее</span><span class="keys" data-keys="keysFaster"></span></div>
+        <div class="row"><span>Медленнее</span><span class="keys" data-keys="keysSlower"></span></div>
+        <div class="row"><span>Обычная скорость 1×</span><span class="keys" data-keys="keysReset"></span></div>
+        <p id="keyHint" role="status"></p>
+      </div>
+    </section>
+
+    <section data-mac>
+      <h2>Дубляж</h2>
+      <label class="row"><span>Голос</span><select data-s="dub.voice"><option value="ru-RU-SvetlanaNeural-Female">Светлана (женский)</option><option value="ru-RU-DmitryNeural-Male">Дмитрий (мужской)</option></select></label>
+      <label class="row"><span>Распознавание речи<small>Точнее — значит медленнее. Новая модель скачается при первом дубляже</small></span>
+        <select data-s="dub.whisper"><option value="small">Быстрое (small, ~0,5 ГБ)</option><option value="medium">Обычное (medium, ~1,5 ГБ)</option><option value="large-v3">Точное (large-v3, ~3 ГБ)</option></select></label>
+      <label class="row"><span>Громкость оригинала под переводом</span><span class="range"><input type="range" data-s="dub.original" min="0" max="100" step="5"><output data-unit="%"></output></span></label>
+    </section>
+
+    <footer><button id="reset">Вернуть всё по умолчанию</button><span id="ver"></span></footer>
+  </main>
+  <script src="settings.js"></script>
+  <script src="combo.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

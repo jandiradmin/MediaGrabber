@@ -1,0 +1,75 @@
+# Media Grabber
+
+**English** · [Русский](README.ru.md) · Guide: https://exokey.top/mediagrabber/
+
+A browser extension for Chrome, Vivaldi, Edge and Brave. It finds the images, video, audio and documents on a page and saves the ones you pick,
+puts small download buttons on videos, and gives YouTube a denser home grid, mouse-wheel volume and speed control. Free, open source.
+
+The extension's interface is in Russian.
+
+![Buttons on a video and speed by mouse wheel](docs/youtube.jpg)
+
+## Install
+1. Download [MediaGrabber.zip](https://github.com/jandiradmin/MediaGrabber/releases/latest/download/MediaGrabber.zip) and unzip it into a folder you will keep.
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and choose the unzipped `MediaGrabber` folder.
+4. Pin the icon to the toolbar.
+
+To update, unzip the new version into the same folder and press ⟳ on the extension's card.
+
+## What works where
+| | macOS | Windows | Linux |
+|---|---|---|---|
+| Finding and saving files from a page, Instagram | yes | yes | yes |
+| YouTube: grid, quality, volume, speed | yes | yes | yes |
+| ▶ "Open in player" button | [IINA](https://iina.io) | [PotPlayer](https://potplayer.daum.net) | — |
+| yt-dlp button | yes | not yet | not yet |
+| Russian dubbing | yes | not yet | not yet |
+
+The extension as a whole has not been tested on Windows and Linux yet; please report problems in [Issues](https://github.com/jandiradmin/MediaGrabber/issues).
+
+## Use
+
+**Files from a page.** Click the extension icon. A tab opens with everything found on the page: filter by type, size or name,
+select, and save to Downloads or to any folder.
+
+![Results page](docs/results.jpg)
+
+**Buttons on videos.** Hover over a video. The panel in its corner can open the video in a player, download it, and copy its link.
+On Instagram it saves the clip with sound (video and audio are joined in the browser, without re-encoding) or without it.
+
+**YouTube**
+- Home grid of up to 10 columns; Shorts and games can be hidden. The grid icon in the YouTube header opens quick settings.
+- Wheel over the player changes the volume. Ctrl or Alt (⌥) + wheel changes the speed in 0.1 steps, from 0.1× to 4×.
+  It is enough to point at the video: the browser does not have to be the active app.
+- Ctrl or Alt (⌥) + ↑ / ↓ changes the speed from the keyboard (here the browser must be active).
+- The best available quality is switched on automatically; volume and speed are remembered for the next videos.
+
+Buttons, steps, keys, quality and the player are configured on the settings page.
+
+## yt-dlp button (macOS)
+Saves the video of the current page with [yt-dlp](https://github.com/yt-dlp/yt-dlp) to `~/Downloads/<page title>/`.
+
+```
+brew install yt-dlp ffmpeg
+bash ~/MediaGrabber/native/install.sh
+```
+
+Use the path of your own extension folder, then restart the browser. If the extension ID differs, pass it: `install.sh <ID>`.
+When a site asks for a login, the helper retries with the cookies of the browser you clicked in; macOS asks for Keychain access once.
+To remove it: `bash native/uninstall.sh`.
+
+## Russian dubbing (macOS)
+Downloads an English video and voices it in Russian with a local [SoniTranslate](https://github.com/R3gm/SoniTranslate).
+Speech recognition and translation run on your Mac; the voice comes from the Microsoft Edge TTS service.
+The setup takes several gigabytes; the commands are in the [Russian README](README.ru.md#дубляж-macos).
+
+## Privacy
+The extension collects nothing and sends nothing to the developer. Settings stay in the browser. Access to all sites is needed to find media and
+show the buttons on videos. Only the downloads themselves, yt-dlp and, for dubbing, the Microsoft voice service go online.
+
+Download only what you have the right to, and follow the rules of the sites you use.
+
+## License
+[MIT](LICENSE). SoniTranslate is a separate project under Apache 2.0. Frames in the screenshots: Big Buck Bunny, © Blender Foundation, CC BY 3.0.
+Media Grabber is not affiliated with YouTube, Instagram, IINA or PotPlayer.

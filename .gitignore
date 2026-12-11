@@ -1,0 +1,7 @@
+.DS_Store
+__pycache__/
+*.pyc
+# создаётся install.sh, содержит путь к папке на этом компьютере
+native/run-host.sh
+*.zip
+.claude/

@@ -1,0 +1,41 @@
+// Запуск yt-dlp через посредника (native/ytdlp_host.py). Общий для background.js и grabber.js.
+// onMsg получает {type:'status', text} | {type:'progress', percent, speed, eta} | {type:'done', ok, file?, dir?, error?}
+const YTDLP_HOST = 'com.mediagrabber.ytdlp';
+
+// action: 'dub' — после скачивания озвучить по-русски через SoniTranslate (native/dub.py)
+function runYtdlp({ url, title, action, src }, onMsg) {
+  let finished = false;
+  const done = (m) => { if (!finished) { finished = true; onMsg({ type: 'done', ...m }); } };
+  let port;
+  try {
+    port = chrome.runtime.connectNative(YTDLP_HOST);
+  } catch (e) {
+    done({ ok: false, error: e.message });
+    return;
+  }
+  port.onMessage.addListener((m) => {
+    if (m?.type === 'done') { done(m); port.disconnect(); } else if (!finished) onMsg(m);
+  });
+  port.onDisconnect.addListener(() => {
+    const err = chrome.runtime.lastError?.message || '';
+    done({
+      ok: false,
+      error: /not found|forbidden|not allowed/i.test(err)
+        ? 'Посредник yt-dlp не установлен. В Терминале: bash <папка расширения>/native/install.sh, затем перезапустите браузер'
+        : err || 'посредник yt-dlp неожиданно закрылся',
+    });
+  });
+  chrome.storage.local.get('dub').then((r) => {
+    if (!finished) port.postMessage({ url, title, action, src, dub: mgMerge('dub', r.dub) });
+  }).catch((e) => done({ ok: false, error: e.message }));
+}
+
+function ytdlpText(m, action) {
+  if (m.type === 'status') return m.text;
+  if (m.type === 'progress') return `yt-dlp: ${m.percent}${m.speed ? ` · ${m.speed}` : ''}${m.eta ? ` · осталось ${m.eta}` : ''}`;
+  if (m.ok) {
+    const home = /^\/Users\/[^/]+/;
+    return `Готово: ${(m.file || m.dir || '').replace(home, '~')}`;
+  }
+  return `${action === 'dub' ? 'Дубляж' : 'yt-dlp'}: ошибка — ${m.error}`;
+}
