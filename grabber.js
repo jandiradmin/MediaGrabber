@@ -360,7 +360,8 @@ function updateSelectionUI() {
 
 let player = mgPlayer();
 // Плеер выбирается в настройках (Chrome один раз спросит разрешение открыть приложение)
-function openInPlayer(url) {
+async function openInPlayer(url) {
+  if (!await mgPlayerReady(player)) return;
   const a = document.createElement('a');
   a.href = player.href(url);
   a.click();

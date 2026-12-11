@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Media Grabber",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "description": "Находит картинки, видео, аудио и файлы на странице, показывает превью и сохраняет выбранное в папку с названием страницы.",
   "permissions": [
     "activeTab",
@@ -25,6 +25,7 @@
       ],
       "js": [
         "settings.js",
+        "player.js",
         "overlay.js"
       ],
       "all_frames": true,

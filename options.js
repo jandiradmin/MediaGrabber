@@ -35,6 +35,9 @@ function render() {
   $('#buttons').inert = !$('#overlay').checked;
   for (const i of $$('#buttons input')) i.checked = cfg.buttons[i.dataset.b];
   for (const i of $$('#mods input')) i.checked = cfg.youtube.wheelMods.includes(i.value);
+  const p = mgPlayer(cfg.player.app);
+  $('#playerSite').hidden = !p?.site;
+  if (p?.site) Object.assign($('#playerSite'), { href: p.site, textContent: `Скачать ${p.name}` });
   renderKeys();
 }
 
@@ -157,7 +160,7 @@ async function load() {
 }
 $('#reset').onclick = async () => {
   if (!confirm('Вернуть все настройки расширения по умолчанию?')) return;
-  await chrome.storage.local.remove(['overlay', ...Object.keys(MG_DEFAULTS)]);
+  await chrome.storage.local.remove(['overlay', 'playerReady', ...Object.keys(MG_DEFAULTS)]);
   hint('');
   load();
 };

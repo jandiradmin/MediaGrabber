@@ -297,6 +297,7 @@
       }
       const url = l.main;
       if (a === 'iina') {
+        if (!await mgPlayerReady(player, host.parentNode || undefined)) return;
         v.pause();
         const link = document.createElement('a');
         link.href = player.href(url);

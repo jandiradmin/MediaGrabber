@@ -18,7 +18,7 @@ var mgPlayer = (app) => {
   const id = app && app !== 'auto' ? app : MG_MAC ? 'iina' : /Win/i.test(navigator.platform) ? 'potplayer' : '';
   if (id === 'iina') return { name: 'IINA', href: (url) => `iina://weblink?url=${encodeURIComponent(url)}` };
   // Без «//» после схемы: иначе Chromium разбирает https как имя узла и теряет двоеточие
-  if (id === 'potplayer') return { name: 'PotPlayer', href: (url) => `potplayer:${url}` };
+  if (id === 'potplayer') return { name: 'PotPlayer', site: 'https://potplayer.tv/', href: (url) => `potplayer:${url}` };
   return null;
 };
 var mgMerge = (name, saved) => ({ ...MG_DEFAULTS[name], ...saved });

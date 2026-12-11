@@ -22,7 +22,7 @@ To update, unzip the new version into the same folder and press ⟳ on the exten
 |---|---|---|---|
 | Finding and saving files from a page, Instagram | yes | yes | yes |
 | YouTube: grid, quality, volume, speed | yes | yes | yes |
-| ▶ "Open in player" button | [IINA](https://iina.io) | [PotPlayer](https://potplayer.daum.net) | — |
+| ▶ "Open in player" button | [IINA](https://iina.io) | [PotPlayer](https://potplayer.tv) | — |
 | yt-dlp button | yes | not yet | not yet |
 | Russian dubbing | yes | not yet | not yet |
 
@@ -36,6 +36,7 @@ select, and save to Downloads or to any folder.
 ![Results page](docs/results.jpg)
 
 **Buttons on videos.** Hover over a video. The panel in its corner can open the video in a player, download it, and copy its link.
+On Windows the first click on ▶ asks whether PotPlayer is installed and links to its site.
 On Instagram it saves the clip with sound (video and audio are joined in the browser, without re-encoding) or without it.
 
 **YouTube**
